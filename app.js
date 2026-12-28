@@ -22,7 +22,7 @@ function render(){
  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===current));
  for(const el of [hero,result,review,jump,overview])el.replaceChildren();
  add(hero,'small','12/28 核对　·　'+total+' 条考情　·　'+chapters.flatMap(c=>c[1]).length+' 项公开资料');
- add(hero,'h1',name);add(hero,'p',scope);add(hero,'small','待核实　'+pending);
+ add(hero,'h1',name);add(hero,'p','范围摘要　'+scope);add(hero,'small','待核实　'+pending);
  add(jump,'option','跳转').value='';
  const q=search.value.toLowerCase().trim(),match=s=>s.toLowerCase().includes(q);
  let n=0,m=0;
@@ -35,12 +35,21 @@ function render(){
   const found=rows.filter(r=>match(title+' '+r.join(' ')));
   if(!found.length)continue;
   const box=card(title);m+=found.length;
-  for(const [level,date,source,fact] of found){
+  for(const [level,loc,kind,fact,quote,ref,context] of found){
    const row=add(box,'div');row.className='fact';
+   if(context)add(row,'p',context).className='context';
+   if(quote)add(row,'blockquote',(context.includes('同学问')?'答　':'')+'「'+quote+'」');
+   else add(row,'p',kind+' · '+fact).className='indirect';
    const meta=add(row,'div');
    add(meta,'b',level).className=level;
-   add(meta,'small',date+'　'+source);
-   add(row,'p',fact);
+   add(meta,'small',kind+' · '+loc);
+   if(ref){
+    const [id,anchor]=ref.split('#');
+    const pdf=id==='64';
+    const href=pdf?files[id][1].replace('github.com','raw.githubusercontent.com').replace('/blob/','/')+'#'+anchor:files[id][1]+'?plain=1#'+anchor;
+    link(meta,[pdf?'教师 PDF · p.6':(kind==='自动转写'?'公开对照':'公开整理')+' · '+anchor,href]);
+   }
+   if(quote)add(row,'p','解读　'+fact).className='reading';
   }
  }
  const docs=chapters.map(([title,ids])=>[title,ids.map(id=>files[id])]);

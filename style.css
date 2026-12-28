@@ -20,3 +20,11 @@ article h2,#overview h2{margin-bottom:12px}
 #overview button{font-weight:650;background:#eff6f2;margin-bottom:8px}
 .grid{display:block;margin:0}.grid div>a{min-height:46px}
 @media(max-width:480px){.fact small{font-size:13px}.fact p{font-size:16px}article{padding:16px}#hero{padding:18px}h1{font-size:27px}}
+.fact blockquote,.indirect{margin:0 0 12px;border-left:3px solid #207967;padding:2px 0 2px 12px;font-size:18px;line-height:1.7;font-weight:550}
+.fact .indirect{border-color:#ac763b;font-size:16px}
+.fact .context{margin:0 0 10px;color:#496463;font-size:15px}
+.fact .reading{font-size:15px;color:#445d5e;margin:10px 0 0}
+.fact div{margin:0;gap:6px 10px}
+.fact a{font-size:14px}
+.fact small{font-variant-numeric:tabular-nums}
+@media(max-width:600px){.fact blockquote{font-size:17px}.fact small{flex:1 1 65%}.fact a{display:block;min-width:100%;padding:7px 0}}

@@ -8,3 +8,15 @@ details{margin-top:14px;padding:0 18px}summary{line-height:46px}details input{ma
 article{margin:16px 0;padding:24px 28px}h2{font-size:21px}h2 span{color:#16766c;font:17px monospace;margin-right:14px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:14px}h3{font-size:14px;color:#5d7170;letter-spacing:1px;margin-bottom:6px}.grid p,.grid div>a,.grid div>span{display:block;padding:11px 0;border-top:1px solid #e3ebe6}.grid p a{font-size:14px;display:block;margin-top:6px}.grid div>a{text-decoration:none}.grid div>a:hover{text-decoration:underline}footer{padding:24px 0 42px}footer a:last-child{display:block;padding-top:15px}
 @media(max-width:760px){body{padding:0 14px}nav{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}nav button{grid-column:span 2;font-size:14px}nav button:nth-child(n+4){grid-column:span 3}.grid{grid-template-columns:1fr;gap:16px}article,section{padding:19px}header{padding:13px 0}select{width:29%;padding:7px}input[type=search]{padding:9px}.tools{gap:6px}h2{font-size:19px}small{font-size:13px}}
+.fact,#overview>div{padding:16px 0;border-top:1px solid #dce6df}
+article h2,#overview h2{margin-bottom:12px}
+.fact:last-child{padding-bottom:0}
+.fact div{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;margin-bottom:6px}
+.fact b{padding:2px 9px;font-size:13px;border-radius:6px;background:#e0f3e9;color:#11594d}
+.fact .课堂提示{background:#e8f0fa;color:#274d78}
+.fact .转述待核{background:#fff0d9;color:#864509}
+.fact .后续预告{background:#eee8ff;color:#593892}
+#overview{background:#fff;border:1px solid #dae2dc}
+#overview button{font-weight:650;background:#eff6f2;margin-bottom:8px}
+.grid{display:block;margin:0}.grid div>a{min-height:46px}
+@media(max-width:480px){.fact small{font-size:13px}.fact p{font-size:16px}article{padding:16px}#hero{padding:18px}h1{font-size:27px}}

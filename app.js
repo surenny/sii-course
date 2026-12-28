@@ -47,7 +47,7 @@ function render(){
     const [id,anchor]=ref.split('#');
     const pdf=id==='64';
     const href=pdf?files[id][1].replace('github.com','raw.githubusercontent.com').replace('/blob/','/')+'#'+anchor:files[id][1]+'?plain=1#'+anchor;
-    link(meta,[pdf?'教师 PDF · p.6':(kind==='自动转写'?'公开对照':'公开整理')+' · '+anchor,href]);
+    link(meta,[pdf?'教师 PDF · p.6':'exam-scope.md · '+anchor,href]);
    }
    if(quote)add(row,'p','解读　'+fact).className='reading';
   }

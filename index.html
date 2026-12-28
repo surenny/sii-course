@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>五科复习室 · SII 2026 秋</title>
+<link rel="stylesheet" href="./style.css">
+<header><strong><em>∑</em> 五科复习室</strong><small>SII　/　2026 秋</small></header>
+<nav aria-label="课程"></nav>
+<main>
+<section id="hero"></section>
+<details><summary>＋ 本地资料</summary>
+<p>选择原复习站的 materials.json 或 index.html，仅在本页内存中读取五科资料索引。刷新即清除。仅支持打开 HTTPS 链接，点击后将访问对应网站。</p>
+<input id="import" type="file" accept=".json,.html" aria-label="导入本地资料"><button id="clear">移除</button><p role="status" id="message"></p></details>
+<div class="tools"><input type="search" autocomplete="off" placeholder="搜索本科章节、考点或文件" aria-label="搜索本科"><select aria-label="跳到章节"></select></div>
+<p id="count" aria-live="polite"></p>
+<div id="results"></div>
+<section id="review"></section>
+</main>
+<footer>公开资料来自 <a href="https://github.com/8august8/sii-course">8august8/sii-course</a>（2a431ce）及 <a href="https://visionary-laboratory.github.io/ai-engineering-course/downloads">AI 工程学官网</a>。本站仅提供索引与原创复习建议，资料权利归原作者所有。<a href="#">回到顶部 ↑</a></footer>
+<script src="./catalog.js"></script><script src="./guide.js"></script><script src="./app.js"></script></html>

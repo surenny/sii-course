@@ -1,6 +1,8 @@
 'use strict';
 const $=s=>document.querySelector(s), search=$('[type=search]'), jump=$('select');
-let current=0,local=[];
+const aiCourse=courses.find(c=>c.name==='AI 工程学');
+const homework='第三次作业 · 智能体与强化学习　✓ 已提交';
+let current=location.hash==='#ai' && aiCourse ? courses.indexOf(aiCourse) : 0,local=[];
 function add(parent,tag,label){
  const item=document.createElement(tag);
  item.textContent=label??'';
@@ -22,7 +24,9 @@ function render(){
  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===current));
  for(const el of [hero,result,review,jump,overview])el.replaceChildren();
  add(hero,'small','12/28 核对　·　'+total+' 条考情　·　'+chapters.flatMap(c=>c[1]).length+' 项公开资料');
- add(hero,'h1',name);add(hero,'p','范围摘要　'+scope);add(hero,'small','待核实　'+pending);
+ add(hero,'h1',name);
+ if(courses[current]===aiCourse)add(hero,'p',homework).className='homework';
+ add(hero,'p','范围摘要　'+scope);add(hero,'small','待核实　'+pending);
  add(jump,'option','跳转').value='';
  const q=search.value.toLowerCase().trim(),match=s=>s.toLowerCase().includes(q);
  let n=0,m=0;
@@ -70,6 +74,7 @@ function render(){
  courses.forEach((c,i)=>{
   const row=add(overview,'div');
   add(row,'button',c.name+' · '+c.total+' 条 ↑').onclick=()=>selectCourse(i);
+  if(c===aiCourse)add(row,'p',homework).className='homework';
   add(row,'p',c.scope);add(row,'small','待核实　'+c.pending);
  });
 }

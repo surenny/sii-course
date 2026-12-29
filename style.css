@@ -29,3 +29,4 @@ article h2,#overview h2{margin-bottom:12px}
 .fact small{font-variant-numeric:tabular-nums}
 @media(max-width:600px){.fact blockquote{font-size:17px}.fact small{flex:1 1 65%}.fact a{display:block;min-width:100%;padding:7px 0}}
 .convex-entry{display:block;background:#143c39;color:white;padding:14px 20px;border-radius:12px;font-weight:600;margin:0 0 14px;text-decoration:none}.convex-entry:hover{color:#cbffb3}
+.homework{display:table;padding:4px 12px;border-radius:8px;background:#dff5d4;color:#154b36;font-size:14px;font-weight:650}

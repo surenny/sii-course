@@ -6,7 +6,7 @@ if(!privateMode)for(const id of order4){
  const f=focus4[id];
  q.push({id,title:f.title,body:f.task,ans:[],pg:f.pages,kind:'四题精讲',st:'',ids:[],related:[]})
 }
-for(const x of q)if(focus4[x.id])x.body=JSON.stringify(focus4[x.id]);
+for(const x of q)if(focus4[x.id])x.body=JSON.stringify(focus4[x.id])+prompts4[x.id].join(' ');
 function bookText(id){
  return pg[id][2].filter(x=>id[0]==='E'||x[0]>.065||!x[2].includes('优化')).map(x=>x[2].trim()).join(' ').replace(/\s+/g,' ')
 }
@@ -75,17 +75,32 @@ function related(id){return q.filter(x=>x.ids.includes(id)||x.related.includes(i
 function mathText(t){
  return esc(t).replace(/([_^])\{([^{}]+)\}/g,(_,sign,v)=>sign==='^'?'<sup>'+v+'</sup>':'<sub>'+v+'</sub>').replace(/_([AFLS])/g,'<sub>$1</sub>').replace(/\^([jkL])/g,'<sup>$1</sup>')
 }
+function statement(k,p){
+ const lines=prompts4[k],source=k+' p.'+p+' · 整理题面';
+ const plain=t=>t.startsWith('|')?'ρ | q_A(ρ) | r=16 的 s | r=4 的 s\n0 |　|　|　\n3/4 |　|　|　':t.replace(/^=/,'');
+ function typeset(t){
+ return mathText(t).replace(/_M/g,'<sub>M</sub>').replace(/\[\[([01-3]), ([01-3])\], \[([01-3]), ([01-3])\]\]/g,'<span class="matrix"><span>$1</span><span>$2</span><span>$3</span><span>$4</span></span>')
+ }
+ const body=lines.map(t=>{
+ if(t.startsWith('|'))return '<table><thead><tr><th>ρ</th><th>q<sub>A</sub>(ρ)</th><th>r=16 的 s</th><th>r=4 的 s</th></tr></thead><tbody><tr><th>0</th><td></td><td></td><td></td></tr><tr><th>3/4</th><td></td><td></td><td></td></tr></tbody></table>';
+ if(t.startsWith('='))return '<div class="given">'+t.slice(1).split('\n').map(typeset).join('<br>')+'</div>';
+ return '<p>'+typeset(t).replace(/^（([12])）/,'<b>（$1）</b>')+'</p>'
+ }).join('');
+ const a=lines.findIndex(t=>t.startsWith('（1）')),b=lines.findIndex(t=>t.startsWith('（2）'));
+ return '<section class="prompt">'+body+'</section><div class="tools">'+[[0,lines.length,'全题'],[0,a,'题干'],[a,b,'第 1 问'],[b,lines.length,'第 2 问']].map(([l,h,name],i)=>'<span>'+name+' '+add(item(k+'.prompt.'+i,source+' · '+name,lines.slice(l,h).map(plain).join('\n')))+'</span>').join('')+'</div>'
+}
 function worked(x){
  const k=x.id,f=focus4[k],p=+k.slice(1)<39?14:15,n=order4.indexOf(k);
- const intro='<small>教练建议 · '+f.priority+'　/　自写推导 · 非教师答案</small><h1>'+k.slice(1)+'　'+esc(f.title)+'</h1><p>'+esc(f.task)+'</p><div class="box"><b>避坑　</b>'+esc(f.trap)+'<p><b>12/22 课堂 · 飞书自动转写　</b>'+esc(f.lesson)+'</p>'+(DB.quotes?'<p>'+esc(DB.quotes[k])+'</p><small>'+esc(DB.quotes.all)+'</small>':'')+'<div class="muted">练习顺序由教练建议。讲义习题重合率无法界定考试范围，老师未按题号宣布必考或排除。</div></div>';
+ const intro='<small>按教师题集第 '+p+' 页整理 · 等价重述</small><h1>'+k.slice(1)+'　'+esc(f.title)+'</h1>'+statement(k,p);
+ const hints='<details><summary>提示、易错点与课堂依据</summary><small>教练建议 · '+f.priority+'　/　自写推导 · 非教师答案</small><p>'+esc(f.task)+'</p><div class="box"><b>避坑　</b>'+esc(f.trap)+'<p><b>12/22 课堂 · 飞书自动转写　</b>'+esc(f.lesson)+'</p>'+(DB.quotes?'<p>'+esc(DB.quotes[k])+'</p><small>'+esc(DB.quotes.all)+'</small>':'')+'<div class="muted">练习顺序由教练建议。讲义习题重合率无法界定考试范围，老师未按题号宣布必考或排除。</div></div>';
  let original='';
  if(privateMode){
  const src=label(k);
- original=picture(k)+'<div class="tools">全题 '+add(item(k,src,txt(k),k))+'</div><div class="tools">'+pg[k][2].map(([a,b,t],i)=>(i?'第 '+i+' 问':'题干')+' '+add(item(k+'.'+i,src+' · '+(i?'第 '+i+' 问':'题干'),t,k,[0,a,1,b]))).join(' ')+'</div>'+imageTools(k)
+ original='<details class="original"><summary>对照教师原图</summary>'+picture(k)+'<div class="tools">全题 '+add(item(k,src,txt(k),k))+'</div><div class="tools">'+pg[k][2].map(([a,b,t],i)=>(i?'第 '+i+' 问':'题干')+' '+add(item(k+'.'+i,src+' · '+(i?'第 '+i+' 问':'题干'),t,k,[0,a,1,b]))).join(' ')+'</div>'+imageTools(k)+'</details>'
  }
  const parts=f.parts.map(([title,...steps],j)=>{
  const prefix=k+'.work'+(j+1)+'.',src=k+' p.'+p+' 第'+(j+1)+'问';
- return '<details class="work"><summary>第 '+(j+1)+' 问　'+esc(title)+'</summary>'+steps.map(([head,reason,formula],i)=>{
+ return '<details class="work"><summary>第 '+(j+1)+' 问　展开推导与答案</summary><h2>'+esc(title)+'</h2>'+steps.map(([head,reason,formula],i)=>{
  const base=prefix+(i+1),label=src+' · '+head;
  let out='<section class="proof"><div class="row"><b>'+(i+1)+'　'+esc(head)+'</b>'+add(item(base,label,reason))+'</div><p>'+mathText(reason)+'</p>';
  if(formula){
@@ -97,7 +112,7 @@ function worked(x){
  }).join('')+(privateMode?'<div class="tools">原版速记 '+add(item(k+'.a'+j,label(k)+' · 第 '+(j+1)+' 问自解',x.ans[j]))+'</div>':'')+'</details>'
  }).join('');
  const next=order4[n+1];
- return intro+original+parts+'<div class="tools">讲义 · '+esc(f.refs)+' '+pageLinks(f.pages)+'</div><div class="tools">'+(next?link(next,'下一题 → '+next.slice(1)+' '+focus4[next].title):link('T37','回到 37'))+'</div>'
+ return intro+original+hints+'</details>'+parts+'<div class="tools">讲义 · '+esc(f.refs)+' '+pageLinks(f.pages)+'</div><div class="tools">'+(next?link(next,'下一题 → '+next.slice(1)+' '+focus4[next].title):link('T37','回到 37'))+'</div>'
 }
 function question(x){
  if(focus4[x.id])return worked(x);
@@ -207,7 +222,8 @@ function render(){
  if(!sameBook)$('article').innerHTML=reader(x.id);
  status();jump(x.id);return
  }
- $('article').innerHTML=moveLinks(x)+'<br>'+[question,old][s](x)+'<br>'+moveLinks(x)
+ if(focus4[x.id])document.body.classList.add('doing');
+ $('article').innerHTML=(focus4[x.id]?'':moveLinks(x)+'<br>')+[question,old][s](x)+'<br>'+moveLinks(x)
  }else if(s===5)$('article').innerHTML=directory();else if(s===3)$('article').innerHTML=guide();else paper();
  status();scrollTo(0,0)
 }
@@ -216,7 +232,7 @@ $('#filters').onchange=()=>{listing();if(section===2&&filtered.length)location.h
 $('#search').oninput=listing;
 $('#search').onkeydown=e=>{if(e.key==='Enter'&&filtered.length){if(section===2&&route(filtered[0])===current)jump(current.slice(1));else location.hash=route(filtered[0])}};
 window.onhashchange=()=>{historyDepth++;$('dialog').close();render()};
-function formatted(x){return x.id.includes('.work')?mathText(x.text):esc(x.text)}
+function formatted(x){return (x.id.includes('.work')||x.id.includes('.prompt.'))?mathText(x.text):esc(x.text)}
 function paper(){
  document.body.classList.remove('ready');$('#print').innerHTML='';
  $('article').innerHTML='<div class="row"><h1>Cheat paper　'+items.length+'</h1>'+btn('back','返回学习')+'</div><div class="tools">'+btn('excerpt','写入摘录','paper')+btn('copy','复制清单')+btn('export','导出 JSON')+btn('import','导入恢复')+btn('coach','发给教练 · 复制精简清单','','primary')+'<small>复制后请粘贴到聊天发送。无自动同步。</small>'+'</div><small>按当前顺序输出。备注会印在内容下方。整题与小问可分别收藏，打印时整题包含的小问只印一次。导入追加新 ID，已有内容及顺序保留。</small><div class="box"><div class="tools">A4 横向 · 三栏 · 双面短边翻转<select id="size"><option>8</option><option>7</option><option>6</option><option>9</option></select>pt '+btn('preview','预览排版','','primary')+btn('print','检查并打印')+'</div><div id="warning"></div></div>'+
@@ -320,7 +336,7 @@ document.onclick=async e=>{
  case 'export':{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='凸优化清单-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);break}
  case 'coach':{
  if(!items.length){say('请先选择内容');break}
- const msg='凸优化 cheat paper · 按序整理（'+items.length+' 项）'+items.map((x,j)=>'\n'+(j+1)+'. '+x.id+' '+x.source+(x.img?' ['+x.img+' '+x.rect.join(',')+']':x.id.includes('.work')||x.id.startsWith('custom.')||x.id.startsWith('S')?' '+x.text:'')+(x.note?' 备注 '+x.note:'')).join('');
+ const msg='凸优化 cheat paper · 按序整理（'+items.length+' 项）'+items.map((x,j)=>'\n'+(j+1)+'. '+x.id+' '+x.source+(x.img?' ['+x.img+' '+x.rect.join(',')+']':(x.id.includes('.work')||x.id.includes('.prompt.'))||x.id.startsWith('custom.')||x.id.startsWith('S')?' '+x.text:'')+(x.note?' 备注 '+x.note:'')).join('');
  try{await navigator.clipboard.writeText(msg);say('已复制，尚未发送 · 请粘贴到聊天')}
  catch{modal('<p>请全选复制，再粘贴到聊天。</p><textarea id="copied" rows="10"></textarea>');$('#copied').value=msg;$('#copied').select()}
  break}

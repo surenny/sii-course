@@ -1,7 +1,7 @@
 function start(DB,privateMode){
 'use strict';
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)],esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const {q,rows,pg,tips,focus}=DB,books={A:'优化的难与易',B:'KKT 与梯度递降',C:'Warmup、统一范数与 Muon',D:'尺度与超参数迁移',E:'现代深度学习优化的实用理论'};
+const {q,rows,pg,tips,focus}=DB,books={A:'优化的难与易',B:'KKT 与梯度递降',C:'Warmup、统一范数与 Muon',D:'大模型训练中的尺度与超参数迁移',E:'现代深度学习优化的实用理论'};
 function bookText(id){
  return pg[id][2].filter(x=>id[0]==='E'||x[0]>.065||!x[2].includes('优化')).map(x=>x[2].trim()).join(' ').replace(/\s+/g,' ')
 }
@@ -89,22 +89,49 @@ function old(x){
  let orig=x.ims.map(k=>'<div class="item">'+picture(k)+'<div class="tools">'+esc(label(k))+add(item('orig.'+k,label(k),x.body,k))+btn('clip','框选原式',k)+'</div></div>').join('');
  return '<small>'+esc([x.kind,x.num,x.pr,x.st].join(' · '))+'</small><h1>'+esc(x.id+'　'+x.title)+'</h1>'+orig+'<div class="box">'+(x.kind==='小测'?'':'旧库摘要 · ')+esc(x.body)+'</div><div class="tools">'+add(item(x.id,x.id+' '+x.title+' · '+x.pg.join(' '),x.body))+' '+btn('excerpt','自选摘录',x.id)+'</div><div class="tools">关联新题 '+(rel.length?links(rel.map(y=>y.id)):'未建立对应，保留查漏')+'</div>'+oldSolution(x)+evidence(x)+'<div class="tools">原页与推导 '+pageLinks(x.pg)+'</div>'+(orig?'<details><summary>查看完整来源页</summary>':'')+picture(x.pg[0])+imageTools(x.pg[0])+(orig?'</details>':'')
 }
-function page(x){
- let k=x.id,a=pg[k][2],rel=q.filter(y=>y.pg.includes(k)),old=rows.filter(y=>y.pg.includes(k));
- return '<small>'+esc(x.kind)+'　·　'+(k[0]>'C'?'网页讲义内置页':'PDF 原页')+'</small><h1>'+esc(k+'　'+x.title.slice(0,24))+'</h1><div class="tools">'+links([...rel,...old].map(y=>y.id))+'</div>'+imageTools(k)+picture(k)+'<div class="tools">'+add(item('page.'+k,label(k),txt(k),k))+' 整页　'+btn('clip','框选公式或段落',k)+'</div><details><summary>按段落选取 · '+a.length+' 段</summary><small>检索文字可能乱序，打印保留原图。复杂公式请框选。</small>'+a.map(([l,h,t],i)=>{
+const lengths={A:133,B:44,C:147,D:185,E:186};
+function directory(){
+ return '<h1>讲义目录</h1><p>5 份 · 695 页　点标题连续阅读，原页码可用于搜索定位。</p>'+
+ (privateMode?'':'<div class="box">D、E 两份新增讲义已收录。从本人收到的直达入口打开一次，本浏览器会自动记住。</div>')+
+ Object.entries(books).map(([k,title])=>{
+ const locked=!privateMode&&k>'C';
+ return '<a class="book" href="#p'+k+'1"><b>'+k+'</b><span>'+esc(title)+'<small>'+lengths[k]+' 页 · '+(k>'C'?'12 月 29 日新增 · 网页讲义':'PDF 讲义')+'</small></span><strong>'+(locked?'个人入口':'开始阅读')+' →</strong></a>'
+ }).join('')
+}
+function sheet(k){
+ const a=pg[k][2],relatedIds=[...q,...rows].filter(x=>x.pg.includes(k)).map(x=>x.id);
+ return '<section class="sheet" id="leaf-'+k+'"><div class="strip"><b>'+k+'</b>'+btn('clip','框选',k)+btn('parts','选段',k)+btn('excerpt','摘录',k)+'<details><summary>更多</summary><div class="box"><div class="tools">'+btn('zoom','放大',k)+'整页 '+add(item('page.'+k,label(k),txt(k),k))+'</div><div class="tools">'+links(relatedIds)+'</div></div></details></div>'+
+ picture(k).replace('data-page=', 'data-leaf=')+
+ '<div class="parts" hidden></div></section>'
+}
+function parts(k){
+ const a=pg[k][2],node=$('#leaf-'+k+' .parts');
+ if(node.hidden){
+ node.innerHTML='<div class="row"><b>'+k+' · 按段落选取</b>'+btn('parts','收起',k)+'</div><small>打印保留原图，复杂公式可用框选。</small>'+a.map(([l,h,t],i)=>{
  let r=[0,Math.max(0,Math.min(.98,l-.004)),1,Math.min(1,Math.max(.02,h+.006,l+.016))];
- return '<div class="item"><div class="row">§ '+(i+1)+add(item(k+'.p'+i,label(k)+' §'+(i+1),t,k,r))+'</div>'+picture(k,r)+'</div>'}).join('')+'</details>'
+ return '<div class="item"><div class="row">§ '+(i+1)+add(item(k+'.p'+i,label(k)+' §'+(i+1),t,k,r))+'</div>'+picture(k,r)+'</div>'});
+ node.hidden=false;status();node.scrollIntoView({block:'start'})
+ }else{node.hidden=true;node.innerHTML='';jump(k)}
+}
+function jump(k){
+ const node=$('#leaf-'+k);
+ if(node)node.scrollIntoView({block:'start'})
+}
+function reader(k){
+ let book=k[0];
+ return '<div class="readerbar">'+link('books','讲义目录')+'<b>'+esc(books[book])+'</b>'+btn('find','搜索')+link('paper','清单')+'</div>'+
+ Array.from({length:lengths[book]},(_,i)=>sheet(book+(i+1))).join('')
 }
 function guide(){
  return '<h1>来源与使用</h1><p><a class="textlink" href="https://github.com/8august8/sii-course/tree/2a431ce9da382658e0e3659b96e4d760c34e717d/courses/convex-and-nonlinear-optimization/slides" target="_blank" rel="noreferrer">公开课件 · 8august8/sii-course</a>　A、B、C 共 324 页。权利归原作者。公式请以原图为准。</p><p>点原图放大，框选可保存公式。公开版与完整版清单分开保存，可导出 JSON 在完整版合并。复制后请粘贴至聊天发送。</p>'+
  (privateMode?'<div class="box">35 题对应 A–C 编号练习，30 对应 D174，37–40 仅定位正文。建议 39→40 连学。对偶、KKT、线性规划、μP 暂缓，仅供复习排序。课堂证据指相关方法，收录不等于必考。</div>':'')+
- Object.entries(books).map(([k,v])=>'<div class="tools">'+link('p'+k+'1',k+'　'+v)+' '+pages.filter(p=>p.id[0]===k).length+' 页</div>').join('')+
+ directory()+
  focus.map(([name,ids])=>'<details><summary>'+esc(name)+'</summary><div class="tools">'+links(ids.split(' '))+'</div></details>').join('')+
  tips.map((t,i)=>'<div class="item">'+esc(t.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replaceAll('**',''))+' '+add(item('tip.'+i,'旧库 · 课堂线索 '+(i+1),t.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1')))+'</div>').join('')
 }
-if(!privateMode){delete books.D;delete books.E}
+
 function filters(){
- let opts=section===2?[['kind','全部讲义',...Object.values(books)]]:[['kind',section?'全部类型':'复习顺序',...new Set(pool.map(x=>x.kind))],['st',section?'课堂证据':'相关课堂证据','讲解过','只提过','暂无证据'],['book','全部来源',...Object.keys(books).slice(0,section?3:5),...(section?['Q']:[])],...(section?[['rel','题集关联','有关联','未关联'],['topic','专题',...focus.map(x=>x[0])]]:[['topic','知识组','约束优化','收敛与批量','优化器与矩阵','正文延伸'],['order','重点优先','按题号']])];
+ let opts=section===2?[['kind','全部讲义',...Object.values(books).slice(0,privateMode?5:3)]]:[['kind',section?'全部类型':'复习顺序',...new Set(pool.map(x=>x.kind))],['st',section?'课堂证据':'相关课堂证据','讲解过','只提过','暂无证据'],['book','全部来源',...Object.keys(books).slice(0,section?3:5),...(section?['Q']:[])],...(section?[['rel','题集关联','有关联','未关联'],['topic','专题',...focus.map(x=>x[0])]]:[['topic','知识组','约束优化','收敛与批量','优化器与矩阵','正文延伸'],['order','重点优先','按题号']])];
  if(!privateMode)opts=opts.filter(a=>['kind','book'].includes(a[0])).map(a=>a.filter(v=>v!=='Q'));$('#filters').innerHTML=opts.map(([id,a,...b])=>'<select id="'+id+'" aria-label="'+a+'"><option value="">'+a+'</option>'+b.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select>').join('');
  $('#search').value='';$('#search').placeholder=section===2?'搜页码、关键词或公式':'搜题号或关键词'
 }
@@ -130,20 +157,31 @@ function moveLinks(x){
 let historyDepth=0;
 function render(){
  let id=location.hash.slice(1)||home,x=id.startsWith('p')?pageMap.get(id.slice(1)):byId.get(id);
- if(!x&&!['paper','guide'].includes(id)){id=home;x=byId.get(home)}
- let s=id==='paper'?4:id==='guide'?3:id.startsWith('p')?2:q.includes(x)?0:1;
- current=id;catalog.clear();$('#print').innerHTML='';document.body.className=s>2?'wide':'';
- all('nav a').forEach((a,i)=>a.classList.toggle('active',s===i));
+ const locked=!privateMode&&/^p[DE]\d+$/.test(id);
+ if(locked){
+ $('#notice').textContent=books[id[1]]+' 已收录，请从本人收到的直达入口打开一次，此后可直接阅读。';
+ id='books'
+ }
+ if(!x&&!['books','paper','guide'].includes(id)){id=home;x=byId.get(home)}
+ let s=id==='books'?5:id==='paper'?4:id==='guide'?3:id.startsWith('p')?2:q.includes(x)?0:1;
+ const sameBook=s===2&&section===2&&current[1]===id[1];current=id;if(!sameBook)catalog.clear();$('#print').innerHTML='';document.body.className=s>2?'wide':'';
+ all('nav a').forEach((a,i)=>a.classList.toggle('active',(s===5?2:s)===i));
  if(s!==section){section=s;pool=[q,rows,pages][s];if(s<3)filters()}
  if(s<3){
  listing();if(!filtered.includes(x)){filters();listing()}
- $('article').innerHTML=moveLinks(x)+'<br>'+[question,old,page][s](x)+'<br>'+moveLinks(x)
- }else if(s===3)$('article').innerHTML=guide();else paper();
+ if(s===2){
+ document.body.classList.add('reading');
+ if(!sameBook)$('article').innerHTML=reader(x.id);
+ status();jump(x.id);return
+ }
+ $('article').innerHTML=moveLinks(x)+'<br>'+[question,old][s](x)+'<br>'+moveLinks(x)
+ }else if(s===5)$('article').innerHTML=directory();else if(s===3)$('article').innerHTML=guide();else paper();
  status();scrollTo(0,0)
 }
 document.onchange=e=>{if(e.target.id==='size'){document.body.classList.remove('ready');$('#print').innerHTML='';$('#warning').textContent='字号已改，请重新预览'}};
-$('#filters').onchange=$('#search').oninput=listing;
-$('#search').onkeydown=e=>{if(e.key==='Enter'&&filtered.length)location.hash=route(filtered[0])};
+$('#filters').onchange=()=>{listing();if(section===2&&filtered.length)location.hash=route(filtered[0])};
+$('#search').oninput=listing;
+$('#search').onkeydown=e=>{if(e.key==='Enter'&&filtered.length){if(section===2&&route(filtered[0])===current)jump(current.slice(1));else location.hash=route(filtered[0])}};
 window.onhashchange=()=>{historyDepth++;$('dialog').close();render()};
 function paper(){
  document.body.classList.remove('ready');$('#print').innerHTML='';
@@ -215,6 +253,8 @@ document.oninput=e=>{
  if(id){document.body.classList.remove('ready');$('#print').innerHTML='';$('#warning').textContent='备注已改，请重新预览';write({type:'note',id,note:e.target.value},false)}
 };
 document.onclick=async e=>{
+ const anchor=e.target.closest('a');
+ if(anchor&&anchor.hash===location.hash&&section===2){e.preventDefault();jump(current.slice(1));return}
  let b=e.target.closest('button');if(!b){
  let im=e.target.closest('article .crop img');
  if(im&&im.hasAttribute('src')){modal('<div class="tools">'+btn('scale','放大',1.25)+btn('scale','缩小',.8)+'</div><img class="image" id="large" src="'+esc(im.getAttribute('src'))+'">');zoom=1}
@@ -226,6 +266,8 @@ document.onclick=async e=>{
  if(write(has?{type:'del',id}:{type:'add',id,x:catalog.get(id)}))say(has?'已移除':'✓ 已加入清单');return
  }
  switch(act){
+ case 'parts':parts(v);break;
+ case 'find':scrollTo(0,0);$('#search').focus();break;
  case 'back':if(historyDepth&&history.length>1){history.back()}else location.hash=home;break;
  case 'zoom':modal('<div class="tools">'+btn('scale','放大',1.25)+btn('scale','缩小',.8)+'</div><img class="image" id="large" '+imageAttr(v)+'>');zoom=1;break;
  case 'scale':zoom=Math.min(4,Math.max(.6,zoom*i));$('#large').style.width=100*zoom+'%';break;

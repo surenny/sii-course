@@ -2,6 +2,11 @@ function start(DB,privateMode){
 'use strict';
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)],esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const {q,rows,pg,tips,focus}=DB,books={A:'优化的难与易',B:'KKT 与梯度递降',C:'Warmup、统一范数与 Muon',D:'大模型训练中的尺度与超参数迁移',E:'现代深度学习优化的实用理论'};
+if(!privateMode)for(const id of order4){
+ const f=focus4[id];
+ q.push({id,title:f.title,body:f.task,ans:[],pg:f.pages,kind:'四题精讲',st:'',ids:[],related:[]})
+}
+for(const x of q)if(focus4[x.id])x.body=JSON.stringify(focus4[x.id]);
 function bookText(id){
  return pg[id][2].filter(x=>id[0]==='E'||x[0]>.065||!x[2].includes('优化')).map(x=>x[2].trim()).join(' ').replace(/\s+/g,' ')
 }
@@ -67,7 +72,35 @@ function label(k){if(k[0]==='F')return k.slice(0,3)+' · '+pg[k][3]+' 原题节�
 function imageTools(k){return '<div class="tools">'+btn('zoom','放大看原页',k)+btn('clip','框选公式或段落',k)+btn('excerpt','自选摘录',k)+'</div>'}
 function evidence(r){return r.ev.map(([s,t,url,quote,note])=>'<div class="box"><b>'+esc(r.id+' · '+r.title+' · '+s+' · '+t)+'</b><br>「'+esc(quote)+'」<br>'+esc(note)+'</div>').join('')}
 function related(id){return q.filter(x=>x.ids.includes(id)||x.related.includes(id))}
+function mathText(t){
+ return esc(t).replace(/([_^])\{([^{}]+)\}/g,(_,sign,v)=>sign==='^'?'<sup>'+v+'</sup>':'<sub>'+v+'</sub>').replace(/_([AFLS])/g,'<sub>$1</sub>').replace(/\^([jkL])/g,'<sup>$1</sup>')
+}
+function worked(x){
+ const k=x.id,f=focus4[k],p=+k.slice(1)<39?14:15,n=order4.indexOf(k);
+ const intro='<small>教练建议 · '+f.priority+'　/　自写推导 · 非教师答案</small><h1>'+k.slice(1)+'　'+esc(f.title)+'</h1><p>'+esc(f.task)+'</p><div class="box"><b>避坑　</b>'+esc(f.trap)+'<p><b>12/22 课堂 · 飞书自动转写　</b>'+esc(f.lesson)+'</p>'+(DB.quotes?'<p>'+esc(DB.quotes[k])+'</p><small>'+esc(DB.quotes.all)+'</small>':'')+'<div class="muted">练习顺序由教练建议。讲义习题重合率无法界定考试范围，老师未按题号宣布必考或排除。</div></div>';
+ let original='';
+ if(privateMode){
+ const src=label(k);
+ original=picture(k)+'<div class="tools">全题 '+add(item(k,src,txt(k),k))+'</div><div class="tools">'+pg[k][2].map(([a,b,t],i)=>(i?'第 '+i+' 问':'题干')+' '+add(item(k+'.'+i,src+' · '+(i?'第 '+i+' 问':'题干'),t,k,[0,a,1,b]))).join(' ')+'</div>'+imageTools(k)
+ }
+ const parts=f.parts.map(([title,...steps],j)=>{
+ const prefix=k+'.work'+(j+1)+'.',src=k+' p.'+p+' 第'+(j+1)+'问';
+ return '<details class="work"><summary>第 '+(j+1)+' 问　'+esc(title)+'</summary>'+steps.map(([head,reason,formula],i)=>{
+ const base=prefix+(i+1),label=src+' · '+head;
+ let out='<section class="proof"><div class="row"><b>'+(i+1)+'　'+esc(head)+'</b>'+add(item(base,label,reason))+'</div><p>'+mathText(reason)+'</p>';
+ if(formula){
+ const lines=formula.split('\n');
+ const body=formula.includes(' | ')?'<table>'+lines.map(l=>'<tr>'+l.split(' | ').map(v=>'<td>'+mathText(v)+'</td>').join('')+'</tr>').join('')+'</table>':lines.map(l=>'<div>'+mathText(l)+'</div>').join('');
+ out+='<div class="calc">'+body+'<div class="tools"><small>单独收藏公式</small>'+add(item(base+'.eq',label+' · 公式',formula))+'</div></div>'
+ }
+ return out+'</section>'
+ }).join('')+(privateMode?'<div class="tools">原版速记 '+add(item(k+'.a'+j,label(k)+' · 第 '+(j+1)+' 问自解',x.ans[j]))+'</div>':'')+'</details>'
+ }).join('');
+ const next=order4[n+1];
+ return intro+original+parts+'<div class="tools">讲义 · '+esc(f.refs)+' '+pageLinks(f.pages)+'</div><div class="tools">'+(next?link(next,'下一题 → '+next.slice(1)+' '+focus4[next].title):link('T37','回到 37'))+'</div>'
+}
 function question(x){
+ if(focus4[x.id])return worked(x);
  if(!privateMode)return '<small>原创自测 · 非教师原题</small><h1>'+esc(x.title)+'</h1><div class="box">'+esc(x.body)+'</div>'+add(item(x.id,x.id+' '+x.title+' · '+x.pg.join(' '),x.body))+'<details><summary>核对推导</summary><div class="step">'+esc(x.ans[0])+add(item(x.id+'.answer',x.id+' '+x.title+' · '+x.pg.join(' '),x.ans[0]))+'</div></details><div class="tools">讲义 '+pageLinks(x.pg)+'</div>';
 
  const k=x.id,blocks=pg[k][2],source=label(k);
@@ -146,7 +179,7 @@ function listing(){
  return !key||norm([x.id,x.num,x.title,x.body,x.diff,x.loc,x.kind,x.pg.join(' '),section===0?(txt(x.id)||'')+x.ans.join(' '):''].join(' ')).includes(key)
  });
  if(!section&&!f.order)filtered.sort((a,b)=>['优先','巩固','暂缓'].indexOf(a.kind)-['优先','巩固','暂缓'].indexOf(b.kind));
- $('#total').textContent=filtered.length+' / '+pool.length+(section===0?(privateMode?'　·　课堂标签指相关方法':'　·　原创自测'):section===2?'　·　按原页码检索':'　·　旧题与示例');
+ $('#total').textContent=filtered.length+' / '+pool.length+(section===0?(privateMode?'　·　课堂标签指相关方法':'　·　原创自测与四题精讲'):section===2?'　·　按原页码检索':'　·　旧题与示例');
  $('#list').innerHTML=filtered.map(x=>'<a href="#'+route(x)+'" class="'+(route(x)===current?'active':'')+'">'+esc(x.id+'　'+x.title)+'<small>'+esc([x.kind,x.st,section===1?x.num:''].filter(Boolean).join(' · '))+'</small></a>').join('');
  let el=$('#list .active');if(el)$('#list').scrollTop=el.offsetTop-$('#list').offsetTop-40;else $('#list').scrollTop=0;
 }
@@ -183,17 +216,18 @@ $('#filters').onchange=()=>{listing();if(section===2&&filtered.length)location.h
 $('#search').oninput=listing;
 $('#search').onkeydown=e=>{if(e.key==='Enter'&&filtered.length){if(section===2&&route(filtered[0])===current)jump(current.slice(1));else location.hash=route(filtered[0])}};
 window.onhashchange=()=>{historyDepth++;$('dialog').close();render()};
+function formatted(x){return x.id.includes('.work')?mathText(x.text):esc(x.text)}
 function paper(){
  document.body.classList.remove('ready');$('#print').innerHTML='';
  $('article').innerHTML='<div class="row"><h1>Cheat paper　'+items.length+'</h1>'+btn('back','返回学习')+'</div><div class="tools">'+btn('excerpt','写入摘录','paper')+btn('copy','复制清单')+btn('export','导出 JSON')+btn('import','导入恢复')+btn('coach','发给教练 · 复制精简清单','','primary')+'<small>复制后请粘贴到聊天发送。无自动同步。</small>'+'</div><small>按当前顺序输出。备注会印在内容下方。整题与小问可分别收藏，打印时整题包含的小问只印一次。导入追加新 ID，已有内容及顺序保留。</small><div class="box"><div class="tools">A4 横向 · 三栏 · 双面短边翻转<select id="size"><option>8</option><option>7</option><option>6</option><option>9</option></select>pt '+btn('preview','预览排版','','primary')+btn('print','检查并打印')+'</div><div id="warning"></div></div>'+
- (items.length?items.map((x,i)=>'<div class="item"><div class="row"><b>'+esc((i+1)+'　'+x.source)+'</b><div class="tools">'+(i?btn('up','↑',i):'')+(i<items.length-1?btn('down','↓',i):'')+btn('remove','移除',i)+'</div></div>'+(x.img?'<div style="max-width:680px">'+picture(x.img,x.rect)+'</div>':'<p class="pre">'+esc(x.text)+'</p>')+'<textarea rows="1" maxlength="1000" placeholder="备注或补充公式" data-note="'+x.id+'">'+esc(x.note)+'</textarea></div>').join(''):'<p>还未选取内容。 '+link(home,'打开题目')+'</p>');
+ (items.length?items.map((x,i)=>'<div class="item"><div class="row"><b>'+esc((i+1)+'　'+x.source)+'</b><div class="tools">'+(i?btn('up','↑',i):'')+(i<items.length-1?btn('down','↓',i):'')+btn('remove','移除',i)+'</div></div>'+(x.img?'<div style="max-width:680px">'+picture(x.img,x.rect)+'</div>':'<p class="pre">'+formatted(x)+'</p>')+'<textarea rows="1" maxlength="1000" placeholder="备注或补充公式" data-note="'+x.id+'">'+esc(x.note)+'</textarea></div>').join(''):'<p>还未选取内容。 '+link(home,'打开题目')+'</p>');
  status()
 }
 function chunk(x){
  let hide=/^T\d\d\.[012]$/.test(x.id)&&items.some(y=>y.id===x.img);
  if(/^T\d\d\.a[01]\.\d+$/.test(x.id)&&items.some(y=>y.id===x.id.split('.').slice(0,2).join('.')))hide=true;
  if(hide&&!x.note)return '';
- return '<div class="chunk">'+(hide?'':x.img?picture(x.img,x.rect):'<b>'+esc(x.source.split(' · ').filter(t=>!t.includes('教师题集')).join(' '))+'</b>　'+esc(x.text))+(x.note?'\n'+esc(x.note):'')+'</div>'
+ return '<div class="chunk">'+(hide?'':x.img?picture(x.img,x.rect):'<b>'+esc(x.source.split(' · ').filter(t=>!t.includes('教师题集')).join(' '))+'</b>　'+formatted(x))+(x.note?'\n'+esc(x.note):'')+'</div>'
 }
 async function preview(printing){
  const out=$('#print'),warn=$('#warning');out.innerHTML='';document.body.classList.remove('ready');
@@ -286,7 +320,7 @@ document.onclick=async e=>{
  case 'export':{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='凸优化清单-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);break}
  case 'coach':{
  if(!items.length){say('请先选择内容');break}
- const msg='凸优化 cheat paper · 按序整理（'+items.length+' 项）'+items.map((x,j)=>'\n'+(j+1)+'. '+x.id+' '+x.source+(x.img?' ['+x.img+' '+x.rect.join(',')+']':x.id.startsWith('custom.')||x.id.startsWith('S')?' '+x.text:'')+(x.note?' 备注 '+x.note:'')).join('');
+ const msg='凸优化 cheat paper · 按序整理（'+items.length+' 项）'+items.map((x,j)=>'\n'+(j+1)+'. '+x.id+' '+x.source+(x.img?' ['+x.img+' '+x.rect.join(',')+']':x.id.includes('.work')||x.id.startsWith('custom.')||x.id.startsWith('S')?' '+x.text:'')+(x.note?' 备注 '+x.note:'')).join('');
  try{await navigator.clipboard.writeText(msg);say('已复制，尚未发送 · 请粘贴到聊天')}
  catch{modal('<p>请全选复制，再粘贴到聊天。</p><textarea id="copied" rows="10"></textarea>');$('#copied').value=msg;$('#copied').select()}
  break}

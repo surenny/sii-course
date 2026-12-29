@@ -39,6 +39,7 @@ function decrypt(name,key,bytes){
 async function content(key){
  const bytes=await unseal('course.bin',key);
  const d=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ try{d.quotes=JSON.parse(new TextDecoder().decode(await unseal('four.bin',key)))}catch{}
  return Object.assign(d,JSON.parse(new TextDecoder().decode(await unseal('extra.bin',key))))
 }
 const urls=new Map();
